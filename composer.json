@@ -1,0 +1,43 @@
+{
+  "name": "dazza-dev/sifen-sender",
+  "description": "Paquete para enviar documentos electrónicos y eventos a los web services del SIFEN (Paraguay).",
+  "keywords": [
+    "sifen",
+    "dnit",
+    "sender",
+    "soap",
+    "factura electrónica",
+    "paraguay"
+  ],
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-dom": "*",
+    "ext-openssl": "*",
+    "ext-zip": "*"
+  },
+  "config": {
+    "preferred-install": "dist",
+    "sort-packages": true,
+    "optimize-autoloader": true
+  },
+  "minimum-stability": "stable",
+  "authors": [
+    {
+      "name": "Andres Daza",
+      "email": "adaza90@outlook.com"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "DazzaDev\\SifenSender\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "DazzaDev\\SifenSender\\Tests\\": "tests/"
+    }
+  }
+}
