@@ -107,12 +107,12 @@ class Sender
     }
 
     /**
-     * Query the processing result of a batch
+     * Query the processing result of a batch; sifen-test returns 18-digit batch numbers
      */
     public function searchBatch(int|string $id, string $batchNumber): BatchResultResponse
     {
-        if (! preg_match('/^\d{1,15}$/', $batchNumber)) {
-            throw new SenderException('The batch number must have between 1 and 15 digits.');
+        if (! preg_match('/^\d{1,20}$/', $batchNumber)) {
+            throw new SenderException('The batch number must have between 1 and 20 digits.');
         }
 
         $body = '<rEnviConsLoteDe xmlns="'.self::NAMESPACE.'">'

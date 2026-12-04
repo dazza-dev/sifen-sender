@@ -182,10 +182,10 @@ class SenderTest extends TestCase
             .'</rResEnviConsLoteDe>'
         ));
 
-        $response = (new Sender(Environments::TEST, $transport))->searchBatch(4, '987654321');
+        $response = (new Sender(Environments::TEST, $transport))->searchBatch(4, '108966926112549066');
 
         $this->assertSame('https://sifen-test.set.gov.py/de/ws/consultas/consulta-lote.wsdl', $transport->url);
-        $this->assertSame('987654321', self::xpath((string) $transport->body)->evaluate('string(//s:rEnviConsLoteDe/s:dProtConsLote)'));
+        $this->assertSame('108966926112549066', self::xpath((string) $transport->body)->evaluate('string(//s:rEnviConsLoteDe/s:dProtConsLote)'));
         $this->assertTrue($response->isDone());
         $this->assertFalse($response->isProcessing());
         $this->assertCount(2, $response->results);
