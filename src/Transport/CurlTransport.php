@@ -13,12 +13,16 @@ class CurlTransport implements Transport
      * @param  string  $certificatePem  Client certificate in PEM format
      * @param  string  $privateKeyPem  Private key in PEM format
      * @param  int  $timeout  Request timeout in seconds
+     * @param  int  $attempts  Requests made while the SIFEN gateway reports a backend failure
+     * @param  int  $retryDelay  Milliseconds between those requests
      */
     public function __construct(
         private string $certificatePem,
         private string $privateKeyPem,
         private ?string $keyPassphrase = null,
         private int $timeout = 60,
+        private int $attempts = 3,
+        private int $retryDelay = 1000,
     ) {}
 
     /**
@@ -42,10 +46,40 @@ class CurlTransport implements Transport
     }
 
     /**
-     * Post the envelope and return the response body
+     * Post the envelope and return the response body, retrying gateway backend failures
      */
     public function post(string $url, string $body): string
     {
+        for ($attempt = 1; ; $attempt++) {
+            [$status, $headers, $response] = $this->request($url, $body);
+
+            if ($attempt >= $this->attempts || ! self::isGatewayFailure($status, $headers)) {
+                return $response;
+            }
+
+            usleep($this->retryDelay * 1000);
+        }
+    }
+
+    /**
+     * Check if the SIFEN gateway answered without reaching its backend
+     * (HTTP 400 with "X-Backside-Transport: FAIL", returned as code 0160)
+     *
+     * @param  array<string, string>  $headers  Response headers with lowercase names
+     */
+    public static function isGatewayFailure(int $status, array $headers): bool
+    {
+        return $status === 400 && str_contains(strtoupper($headers['x-backside-transport'] ?? ''), 'FAIL');
+    }
+
+    /**
+     * Make one request
+     *
+     * @return array{0: int, 1: array<string, string>, 2: string} Status, headers with lowercase names and body
+     */
+    protected function request(string $url, string $body): array
+    {
+        $headers = [];
         $curl = curl_init($url);
         if ($curl === false) {
             throw new SenderException('Unable to initialize cURL.');
@@ -65,6 +99,14 @@ class CurlTransport implements Transport
             CURLOPT_SSLKEYTYPE => 'PEM',
             CURLOPT_CONNECTTIMEOUT => 30,
             CURLOPT_TIMEOUT => $this->timeout,
+            CURLOPT_HEADERFUNCTION => function ($curl, string $line) use (&$headers): int {
+                if (str_contains($line, ':')) {
+                    [$name, $value] = explode(':', $line, 2);
+                    $headers[strtolower(trim($name))] = trim($value);
+                }
+
+                return strlen($line);
+            },
         ];
 
         if ($this->keyPassphrase !== null) {
@@ -85,6 +127,6 @@ class CurlTransport implements Transport
             throw new SenderException("SIFEN returned an empty response (HTTP {$status}).");
         }
 
-        return $response;
+        return [$status, $headers, $response];
     }
 }
