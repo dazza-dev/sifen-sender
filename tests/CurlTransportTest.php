@@ -29,10 +29,18 @@ class CurlTransportTest extends TestCase
 
     public function test_other_errors_are_not_retried(): void
     {
-        $transport = $this->transport([[400, [], '<dCodRes>0160</dCodRes>'], self::FOUND]);
+        $transport = $this->transport([[400, [], '<dCodRes>0141</dCodRes>'], self::FOUND]);
 
-        $this->assertSame('<dCodRes>0160</dCodRes>', $transport->post('https://sifen-test', '<x/>'));
+        $this->assertSame('<dCodRes>0141</dCodRes>', $transport->post('https://sifen-test', '<x/>'));
         $this->assertSame(1, $transport->requests);
+    }
+
+    public function test_generic_code_is_retried_without_the_gateway_header(): void
+    {
+        $transport = $this->transport([[200, [], '<ns2:dCodRes>0160</ns2:dCodRes>'], self::FOUND]);
+
+        $this->assertSame('<dCodRes>0502</dCodRes>', $transport->post('https://sifen-test', '<x/>'));
+        $this->assertSame(2, $transport->requests);
     }
 
     /**

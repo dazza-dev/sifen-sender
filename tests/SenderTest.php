@@ -214,6 +214,36 @@ class SenderTest extends TestCase
         (new Sender(Environments::TEST, $transport))->search(5, '123');
     }
 
+    public function test_generic_rejection_is_not_taken_as_document_not_found(): void
+    {
+        $transport = new FakeTransport(self::genericRejection());
+
+        $this->expectException(SenderException::class);
+        $this->expectExceptionMessage('0160 XML Mal Formado.');
+        (new Sender(Environments::TEST, $transport))->search(5, self::CDC);
+    }
+
+    public function test_generic_rejection_of_an_event_keeps_its_message(): void
+    {
+        $event = '<gGroupGesEve xmlns="http://ekuatia.set.gov.py/sifen/xsd"><rGesEve>'
+            .'<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"/></rGesEve></gGroupGesEve>';
+
+        $response = (new Sender(Environments::TEST, new FakeTransport(self::genericRejection())))->sendEvent(8, $event);
+
+        $this->assertFalse($response->isApproved());
+        $this->assertTrue($response->results[0]->isRejected());
+        $this->assertSame([['code' => '0160', 'message' => 'XML Mal Formado.']], $response->results[0]->messages);
+    }
+
+    private static function genericRejection(): string
+    {
+        return self::soap(
+            '<ns2:rRetEnviDe xmlns:ns2="http://ekuatia.set.gov.py/sifen/xsd"><ns2:rProtDe><ns2:dEstRes>Rechazado</ns2:dEstRes>'
+            .'<ns2:gResProc><ns2:dCodRes>0160</ns2:dCodRes><ns2:dMsgRes>XML Mal Formado.</ns2:dMsgRes></ns2:gResProc>'
+            .'</ns2:rProtDe></ns2:rRetEnviDe>'
+        );
+    }
+
     public function test_search_ruc_parses_taxpayer(): void
     {
         $transport = new FakeTransport(self::soap(

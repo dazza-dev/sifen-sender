@@ -19,17 +19,21 @@ class EventResponse
     ) {}
 
     /**
-     * Parse the SOAP response
+     * Parse the SOAP response; a generic rejection without gResProcEVe becomes one rejected result
      */
     public static function fromXml(string $response): self
     {
         $body = Xml::soapBody($response);
+        $results = array_map(ProcessingResult::fromElement(...), Xml::all($body, 'gResProcEVe'));
 
-        return new self(
-            Xml::value($body, 'dFecProc'),
-            array_map(ProcessingResult::fromElement(...), Xml::all($body, 'gResProcEVe')),
-            $response,
-        );
+        $code = Xml::value($body, 'dCodRes');
+        if ($results === [] && $code !== null) {
+            $results[] = new ProcessingResult(null, ProcessingResult::REJECTED, null, [
+                ['code' => $code, 'message' => Xml::value($body, 'dMsgRes')],
+            ]);
+        }
+
+        return new self(Xml::value($body, 'dFecProc'), $results, $response);
     }
 
     /**

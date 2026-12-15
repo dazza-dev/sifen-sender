@@ -13,7 +13,7 @@ class CurlTransport implements Transport
      * @param  string  $certificatePem  Client certificate in PEM format
      * @param  string  $privateKeyPem  Private key in PEM format
      * @param  int  $timeout  Request timeout in seconds
-     * @param  int  $attempts  Requests made while the SIFEN gateway reports a backend failure
+     * @param  int  $attempts  Requests made while SIFEN answers without processing the message
      * @param  int  $retryDelay  Milliseconds between those requests
      */
     public function __construct(
@@ -21,7 +21,7 @@ class CurlTransport implements Transport
         private string $privateKeyPem,
         private ?string $keyPassphrase = null,
         private int $timeout = 60,
-        private int $attempts = 3,
+        private int $attempts = 15,
         private int $retryDelay = 1000,
     ) {}
 
@@ -46,14 +46,15 @@ class CurlTransport implements Transport
     }
 
     /**
-     * Post the envelope and return the response body, retrying gateway backend failures
+     * Post the envelope and return the response body, retrying gateway failures and the generic 0160 code
      */
     public function post(string $url, string $body): string
     {
         for ($attempt = 1; ; $attempt++) {
             [$status, $headers, $response] = $this->request($url, $body);
 
-            if ($attempt >= $this->attempts || ! self::isGatewayFailure($status, $headers)) {
+            $unprocessed = self::isGatewayFailure($status, $headers) || str_contains($response, 'dCodRes>0160<');
+            if ($attempt >= $this->attempts || ! $unprocessed) {
                 return $response;
             }
 

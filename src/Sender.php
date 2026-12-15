@@ -125,6 +125,8 @@ class Sender
 
     /**
      * Query a DE by its CDC
+     *
+     * @throws SenderException If SIFEN answers without saying whether the document exists
      */
     public function search(int|string $id, string $cdc): DocumentResponse
     {
@@ -137,7 +139,12 @@ class Sender
             .'<dCDC>'.$cdc.'</dCDC>'
             .'</rEnviConsDeRequest>';
 
-        return DocumentResponse::fromXml($this->call(Services::SEARCH, $body));
+        $response = DocumentResponse::fromXml($this->call(Services::SEARCH, $body));
+        if (! in_array($response->code, [DocumentResponse::FOUND, DocumentResponse::NOT_FOUND, DocumentResponse::FORBIDDEN], true)) {
+            throw new SenderException("SIFEN could not answer the query: {$response->code} {$response->message}");
+        }
+
+        return $response;
     }
 
     /**
